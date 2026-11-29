@@ -67,6 +67,12 @@ reset_feeds_conf() {
     git_retry -C "$BUILD_DIR" clean -f -d
     git_retry -C "$BUILD_DIR" pull
     if [[ $COMMIT_HASH != "none" ]]; then
+        # 浅克隆(--depth 1)不含历史对象，直接 checkout 老提交会报
+        # "fatal: unable to read tree"。先按 sha 补取该提交，
+        # 服务端不支持按 sha 取时再退化为全量历史，最后才 checkout。
+        if ! git -C "$BUILD_DIR" fetch --depth 1 origin "$COMMIT_HASH" 2>/dev/null; then
+            git_retry -C "$BUILD_DIR" fetch --unshallow origin "$REPO_BRANCH"
+        fi
         git_retry -C "$BUILD_DIR" checkout "$COMMIT_HASH"
     fi
 }
